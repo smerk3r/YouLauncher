@@ -4,7 +4,7 @@
 #define AppExeName "YouLauncher.exe"
 
 [Setup]
-AppId={{A7E4B982-6F1B-4F9B-A4D4-YouLauncher020}}
+AppId={{A7E4B982-6F1B-4F9B-A4D4-020000000001}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
@@ -13,7 +13,6 @@ DefaultGroupName=YouLauncher
 UninstallDisplayName=YouLauncher
 OutputDir=..\dist
 OutputBaseFilename=YouLauncher-Setup
-SetupIconFile=YouLauncher.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 ArchitecturesInstallIn64BitMode=x64
 Compression=lzma2
