@@ -1,6 +1,6 @@
 [package]
 name = "youlauncher"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "YouLauncher - a native Minecraft launcher for Windows"
 authors = ["YouLauncher Team"]
@@ -11,3 +11,4 @@ rfd = "0.15"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 dirs = "5"
+webbrowser = "1"
