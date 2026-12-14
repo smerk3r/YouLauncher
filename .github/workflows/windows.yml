@@ -44,7 +44,9 @@ jobs:
       - name: Build YouLauncher-Setup.exe
         shell: pwsh
         run: |
-          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer/YouLauncher.iss
+          $innoSetup = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $innoSetup)) { throw "Inno Setup compiler not found at: $innoSetup" }
+          & $innoSetup installer/YouLauncher.iss
           if (!(Test-Path "dist/YouLauncher-Setup.exe")) { throw "Installer output was not created" }
       - name: Upload installer
         uses: actions/upload-artifact@v4
