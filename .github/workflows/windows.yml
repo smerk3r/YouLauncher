@@ -23,12 +23,16 @@ jobs:
         run: |
           if (!(Test-Path "target/YouLauncher.zip")) { throw "JavaFX runtime ZIP was not created" }
           Expand-Archive -Path "target/YouLauncher.zip" -DestinationPath "target/unpacked" -Force
-          $runtime = Get-ChildItem "target/unpacked" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "bin/java.exe") } | Select-Object -First 1
-          if ($null -eq $runtime) {
-            Get-ChildItem "target/unpacked" -Recurse | Select-Object -First 80 FullName
-            throw "Could not locate the jlink runtime image (bin/java.exe)"
+          $javaExe = Get-ChildItem "target/unpacked" -Filter "java.exe" -File -Recurse | Select-Object -First 1
+          if ($null -eq $javaExe) {
+            Get-ChildItem "target/unpacked" -Recurse | Select-Object -First 100 FullName
+            throw "Could not locate java.exe inside the jlink runtime ZIP"
           }
-          $modulePath = $runtime.FullName
+          $modulePath = Split-Path (Split-Path $javaExe.FullName -Parent) -Parent
+          if (!(Test-Path (Join-Path $modulePath "lib/modules"))) {
+            throw "Located java.exe, but the runtime image is incomplete: $modulePath"
+          }
+          Write-Host "Using Java runtime image: $modulePath"
           New-Item -ItemType Directory -Force -Path "target/package" | Out-Null
           jpackage --type app-image --name YouLauncher --dest target/package --runtime-image "$modulePath" --module-path "$modulePath" --module com.youlauncher/com.youlauncher.YouLauncherApp --win-console
           if (!(Test-Path "target/package/YouLauncher/YouLauncher.exe")) { throw "jpackage did not create YouLauncher.exe" }
