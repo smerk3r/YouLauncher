@@ -3,6 +3,12 @@ use serde::{Deserialize, Serialize};
 use std::{fs, path::PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+struct Account {
+    username: String,
+    provider: String,
+    uuid: Option<String>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct Settings {
     game_dir: String,
     mods_dir: String,
@@ -10,6 +16,8 @@ struct Settings {
     selected_account: String,
     selected_version: String,
     ram_gb: u32,
+    #[serde(default)]
+    accounts: Vec<Account>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -19,9 +27,10 @@ impl Default for Settings {
             game_dir: game.to_string_lossy().to_string(),
             mods_dir: game.join("mods").to_string_lossy().to_string(),
             shaders_dir: game.join("shaderpacks").to_string_lossy().to_string(),
-            selected_account: "Player".into(),
+            selected_account: String::new(),
             selected_version: "1.21.11".into(),
             ram_gb: 4,
+            accounts: Vec::new(),
         }
     }
 }
@@ -37,17 +46,17 @@ fn save_settings(s: &Settings) {
     if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
     if let Ok(json) = serde_json::to_string_pretty(s) { let _ = fs::write(path, json); }
 }
-
 #[derive(PartialEq)]
 enum Page { Minecraft, Mods, Shaders, Settings, Accounts }
 struct YouLauncherApp {
     settings: Settings,
     page: Page,
     status: String,
+    new_offline_name: String,
 }
 impl Default for YouLauncherApp {
     fn default() -> Self {
-        Self { settings: load_settings(), page: Page::Minecraft, status: "Готов к работе".into() }
+        Self { settings: load_settings(), page: Page::Minecraft, status: "Готов к работе".into(), new_offline_name: String::new() }
     }
 }
 impl YouLauncherApp {
@@ -59,6 +68,18 @@ impl YouLauncherApp {
         ui.add_sized([120.0, 38.0], egui::Button::new(label).fill(
             if active { egui::Color32::from_rgb(125, 55, 245) } else { egui::Color32::from_rgb(42, 38, 67) }
         )).clicked()
+    }
+    fn add_offline_account(&mut self) {
+        let name = self.new_offline_name.trim().to_string();
+        if name.is_empty() { self.status = "Введите ник для локального профиля.".into(); return; }
+        if self.settings.accounts.iter().any(|a| a.username.eq_ignore_ascii_case(&name)) {
+            self.status = "Такой аккаунт уже добавлен.".into(); return;
+        }
+        self.settings.accounts.push(Account { username: name.clone(), provider: "Локальный профиль".into(), uuid: None });
+        self.settings.selected_account = name;
+        self.new_offline_name.clear();
+        save_settings(&self.settings);
+        self.status = "Локальный профиль добавлен и выбран.".into();
     }
 }
 impl eframe::App for YouLauncherApp {
@@ -84,27 +105,72 @@ impl eframe::App for YouLauncherApp {
                 match self.page {
                     Page::Minecraft => {
                         ui.heading("Версии Minecraft");
-                        ui.label("Выберите версию и аккаунт для установки.");
+                        ui.label("Выберите версию и игровой профиль.");
                         ui.add_space(10.0);
                         egui::ComboBox::from_label("Версия").selected_text(&self.settings.selected_version).show_ui(ui, |ui| {
                             for v in ["1.21.11", "1.21.10", "1.21.9", "1.21.8", "1.21.7", "Последний Snapshot"] {
                                 ui.selectable_value(&mut self.settings.selected_version, v.to_string(), v);
                             }
                         });
-                        egui::ComboBox::from_label("Аккаунт").selected_text(&self.settings.selected_account).show_ui(ui, |ui| {
-                            for a in ["Player", "Offline profile"] {
-                                ui.selectable_value(&mut self.settings.selected_account, a.to_string(), a);
+                        let account_label = if self.settings.selected_account.is_empty() { "Аккаунт не выбран" } else { &self.settings.selected_account };
+                        egui::ComboBox::from_label("Аккаунт").selected_text(account_label).show_ui(ui, |ui| {
+                            for a in &self.settings.accounts {
+                                ui.selectable_value(&mut self.settings.selected_account, a.username.clone(), &a.username);
                             }
                         });
                         ui.add_space(12.0);
                         ui.horizontal(|ui| {
                             if ui.add_sized([150.0, 42.0], egui::Button::new("Установить").fill(egui::Color32::from_rgb(130, 55, 245))).clicked() {
-                                self.status = "Установка Minecraft появится в следующем этапе разработки.".into();
+                                self.status = "Установка Minecraft будет подключена следующим этапом.".into();
                             }
                             if ui.add_sized([150.0, 42.0], egui::Button::new("Играть")).clicked() {
-                                self.status = "Сначала установите выбранную версию Minecraft.".into();
+                                self.status = "Игровой запуск ещё не подключён. Сначала добавьте аккаунт.".into();
                             }
                         });
+                    }
+                    Page::Accounts => {
+                        ui.heading("Менеджер аккаунтов");
+                        ui.label("Выберите профиль, который будет использоваться в лаунчере.");
+                        ui.add_space(10.0);
+                        if self.settings.accounts.is_empty() {
+                            ui.label("Пока нет добавленных аккаунтов.");
+                        } else {
+                            egui::ScrollArea::vertical().max_height(190.0).show(ui, |ui| {
+                                let mut remove_index = None;
+                                for (i, account) in self.settings.accounts.iter().enumerate() {
+                                    let selected = self.settings.selected_account == account.username;
+                                    ui.horizontal(|ui| {
+                                        ui.label(if selected { "●" } else { "○" });
+                                        if ui.selectable_label(selected, format!("{}  ·  {}", account.username, account.provider)).clicked() {
+                                            self.settings.selected_account = account.username.clone();
+                                            save_settings(&self.settings);
+                                            self.status = format!("Выбран профиль {}.", account.username);
+                                        }
+                                        if ui.small_button("Удалить").clicked() { remove_index = Some(i); }
+                                    });
+                                }
+                                if let Some(i) = remove_index {
+                                    let removed = self.settings.accounts.remove(i);
+                                    if self.settings.selected_account == removed.username { self.settings.selected_account.clear(); }
+                                    save_settings(&self.settings);
+                                    self.status = format!("Профиль {} удалён из списка.", removed.username);
+                                }
+                            });
+                        }
+                        ui.separator();
+                        ui.label("Добавить аккаунт Ely.by");
+                        if ui.button("Открыть Ely.by").clicked() {
+                            let _ = webbrowser::open("https://ely.by/");
+                            self.status = "Открыл Ely.by. OAuth-подключение появится после настройки приложения YouLauncher.".into();
+                        }
+                        ui.add_space(8.0);
+                        ui.label("Добавить локальный профиль (для тестирования интерфейса)");
+                        ui.horizontal(|ui| {
+                            ui.text_edit_singleline(&mut self.new_offline_name);
+                            if ui.button("Добавить").clicked() { self.add_offline_account(); }
+                        });
+                        ui.add_space(8.0);
+                        ui.label(egui::RichText::new("Важно: кнопка Ely.by пока открывает сайт, но ещё не выполняет OAuth-вход и не получает игровой токен. Не вводите пароль Ely.by в YouLauncher.").small().color(egui::Color32::from_rgb(255, 190, 130)));
                     }
                     Page::Mods => {
                         ui.heading("Моды");
@@ -118,12 +184,6 @@ impl eframe::App for YouLauncherApp {
                         ui.horizontal(|ui| { ui.label(&self.settings.shaders_dir); if ui.button("Выбрать папку").clicked() { self.settings.shaders_dir = Self::choose_dir(&self.settings.shaders_dir); } });
                         ui.label("Управление Iris и установкой шейдер-паков будет добавлено следующим этапом.");
                     }
-                    Page::Accounts => {
-                        ui.heading("Менеджер аккаунтов");
-                        ui.label("Сейчас доступен локальный Offline-профиль.");
-                        ui.text_edit_singleline(&mut self.settings.selected_account);
-                        ui.label("Поддержка Microsoft-входа потребует отдельной настройки OAuth-приложения.");
-                    }
                     Page::Settings => {
                         ui.heading("Настройки");
                         ui.horizontal(|ui| { ui.label("Папка игры:"); ui.text_edit_singleline(&mut self.settings.game_dir); if ui.button("Обзор…").clicked() { self.settings.game_dir = Self::choose_dir(&self.settings.game_dir); } });
@@ -135,7 +195,7 @@ impl eframe::App for YouLauncherApp {
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(&self.status).color(egui::Color32::from_rgb(198, 175, 255)));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label("YouLauncher • v0.1.0"); });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label("YouLauncher • v0.2.0"); });
             });
         });
         ctx.request_repaint_after(std::time::Duration::from_millis(100));
