@@ -1,4 +1,4 @@
-name: Build YouLauncher Windows Installer
+name: Build YouLauncher Java Windows Installer
 on:
   push:
     branches: [main]
@@ -10,17 +10,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build release
-        run: cargo build --release
-      - name: Prepare installer tools
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build JavaFX runtime image
+        run: mvn -B clean javafx:jlink
+      - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup -y
       - name: Build YouLauncher-Setup.exe
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Copy-Item target/release/youlauncher.exe dist/YouLauncher.exe
+          if (!(Test-Path "target/YouLauncher/bin/YouLauncher.exe")) { throw "JavaFX app image was not created" }
           & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer/YouLauncher.iss
           if (!(Test-Path "dist/YouLauncher-Setup.exe")) { throw "Installer output was not created" }
       - name: Upload installer
