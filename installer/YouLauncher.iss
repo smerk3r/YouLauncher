@@ -25,8 +25,8 @@ Name: "desktopicon"; Description: "Создать ярлык на рабочем
 Source: "..\target\YouLauncher\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\YouLauncher"; Filename: "{app}\bin\YouLauncher.exe"
-Name: "{autodesktop}\YouLauncher"; Filename: "{app}\bin\YouLauncher.exe"; Tasks: desktopicon
+Name: "{group}\YouLauncher"; Filename: "{app}\YouLauncher.cmd"
+Name: "{autodesktop}\YouLauncher"; Filename: "{app}\YouLauncher.cmd"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\bin\YouLauncher.exe"; Description: "Запустить YouLauncher"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\YouLauncher.cmd"; Description: "Запустить YouLauncher"; Flags: postinstall nowait skipifsilent
