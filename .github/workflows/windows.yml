@@ -11,20 +11,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Set up Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - name: Build JavaFX runtime image
         run: mvn -B clean javafx:jlink
+      - name: Prepare app image for installer
+        shell: pwsh
+        run: |
+          if (!(Test-Path "target/YouLauncher.zip")) { throw "JavaFX runtime ZIP was not created" }
+          Expand-Archive -Path "target/YouLauncher.zip" -DestinationPath "target/unpacked" -Force
+          $launcher = Get-ChildItem "target/unpacked" -Filter "YouLauncher.exe" -Recurse | Select-Object -First 1
+          if ($null -eq $launcher) {
+            Get-ChildItem "target/unpacked" -Recurse | Select-Object FullName
+            throw "YouLauncher.exe was not found inside the JavaFX runtime ZIP"
+          }
+          $appRoot = Split-Path $launcher.DirectoryName -Parent
+          if (Test-Path "target/YouLauncher") { Remove-Item "target/YouLauncher" -Recurse -Force }
+          New-Item -ItemType Directory -Path "target/YouLauncher" | Out-Null
+          Copy-Item "$appRoot/*" "target/YouLauncher" -Recurse -Force
+          if (!(Test-Path "target/YouLauncher/bin/YouLauncher.exe")) { throw "Could not prepare JavaFX app image" }
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup -y
       - name: Build YouLauncher-Setup.exe
         shell: pwsh
         run: |
-          if (!(Test-Path "target/YouLauncher/bin/YouLauncher.exe")) { throw "JavaFX app image was not created" }
           & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer/YouLauncher.iss
           if (!(Test-Path "dist/YouLauncher-Setup.exe")) { throw "Installer output was not created" }
       - name: Upload installer
