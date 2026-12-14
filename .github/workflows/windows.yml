@@ -18,21 +18,26 @@ jobs:
           cache: maven
       - name: Build JavaFX runtime image
         run: mvn -B clean javafx:jlink
-      - name: Prepare app image for installer
+      - name: Prepare app image and launcher
         shell: pwsh
         run: |
           if (!(Test-Path "target/YouLauncher.zip")) { throw "JavaFX runtime ZIP was not created" }
           Expand-Archive -Path "target/YouLauncher.zip" -DestinationPath "target/unpacked" -Force
-          $launcher = Get-ChildItem "target/unpacked" -Filter "YouLauncher.exe" -Recurse | Select-Object -First 1
-          if ($null -eq $launcher) {
+          $javaw = Get-ChildItem "target/unpacked" -Filter "javaw.exe" -Recurse | Select-Object -First 1
+          if ($null -eq $javaw) {
             Get-ChildItem "target/unpacked" -Recurse | Select-Object FullName
-            throw "YouLauncher.exe was not found inside the JavaFX runtime ZIP"
+            throw "Java runtime javaw.exe was not found in JavaFX image"
           }
-          $appRoot = Split-Path $launcher.DirectoryName -Parent
+          $appRoot = Split-Path (Split-Path $javaw.FullName -Parent) -Parent
           if (Test-Path "target/YouLauncher") { Remove-Item "target/YouLauncher" -Recurse -Force }
           New-Item -ItemType Directory -Path "target/YouLauncher" | Out-Null
           Copy-Item "$appRoot/*" "target/YouLauncher" -Recurse -Force
-          if (!(Test-Path "target/YouLauncher/bin/YouLauncher.exe")) { throw "Could not prepare JavaFX app image" }
+          @'
+          @echo off
+          "%~dp0bin\javaw.exe" -m com.youlauncher/com.youlauncher.YouLauncherApp
+          '@ | Set-Content -Path "target/YouLauncher/YouLauncher.cmd" -Encoding ASCII
+          if (!(Test-Path "target/YouLauncher/bin/javaw.exe")) { throw "Java runtime was not copied correctly" }
+          if (!(Test-Path "target/YouLauncher/YouLauncher.cmd")) { throw "Launcher script was not created" }
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup -y
