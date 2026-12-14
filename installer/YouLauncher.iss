@@ -7,7 +7,7 @@ AppId={{A7E4B982-6F1B-4F9B-A4D4-020000000001}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={autopf}\YouLauncher
+DefaultDirName={localappdata}\Programs\YouLauncher
 DefaultGroupName=YouLauncher
 UninstallDisplayName=YouLauncher
 OutputDir=..\dist
@@ -16,7 +16,7 @@ ArchitecturesInstallIn64BitMode=x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 
 [Tasks]
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительные задачи:"; Flags: checkedonce
@@ -26,7 +26,7 @@ Source: "..\target\YouLauncher\*"; DestDir: "{app}"; Flags: ignoreversion recurs
 
 [Icons]
 Name: "{group}\YouLauncher"; Filename: "{app}\YouLauncher.cmd"
-Name: "{autodesktop}\YouLauncher"; Filename: "{app}\YouLauncher.cmd"; Tasks: desktopicon
+Name: "{userdesktop}\YouLauncher"; Filename: "{app}\YouLauncher.cmd"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\YouLauncher.cmd"; Description: "Запустить YouLauncher"; Flags: postinstall nowait skipifsilent
