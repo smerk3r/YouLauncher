@@ -1,30 +1,23 @@
 # YouLauncher
 
-Native Windows Minecraft launcher prototype with a purple glass-inspired interface.
+Windows Minecraft launcher application written in **Java 21 + JavaFX**. Minecraft itself is not rewritten or bundled: the launcher is a separate application.
 
-## Current foundation
-- Minecraft version and local profile selectors
-- Mods and shader folder selection
-- Account manager foundation (offline profile)
-- Settings for game directory and RAM
-- Persistent settings
-- GitHub Actions Windows build
+## Current UI foundation
+- JavaFX desktop interface with Minecraft, Mods, Shaders, Accounts and Settings sections
+- Version and local profile selectors
+- Persistent settings and selected account
+- Folder selection for game, mods and shader packs
+- Ely.by button opens the official site; OAuth is not yet implemented
+- Windows installer workflow creates `YouLauncher-Setup.exe`
 
-## Build locally
-Install the stable Rust toolchain, then run:
+## Build
+Install JDK 21 and Maven, then run:
 
 ```powershell
-cargo build --release
+mvn clean javafx:jlink
 ```
 
-The executable is created at `target/release/youlauncher.exe`.
+The self-contained Java runtime image is generated under `target/YouLauncher`.
 
-## Development roadmap
-- Minecraft version manifest download and profile installation
-- Fabric / Forge / NeoForge installation
-- Modrinth mod and shader-pack catalog
-- Microsoft account authentication using an approved OAuth application
-- Per-account game directories and profile isolation
-- Windows installer, desktop shortcut, and Programs and Features uninstaller
-
-This project does not distribute Minecraft game files. Users must provide a valid Minecraft account and game entitlement for supported online play.
+## Important
+The current version is the launcher UI foundation. Minecraft downloading/launching, Fabric/Forge installation, Modrinth integration and Ely.by OAuth still need implementation. The app does not contain Minecraft game files or replace its engine.
