@@ -85,7 +85,7 @@ impl YouLauncherApp {
 impl eframe::App for YouLauncherApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let bg = egui::Color32::from_rgb(18, 16, 39);
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(bg).inner_margin(18.0)).show(ctx, |ui| {
+        egui::CentralPanel::default().frame(egui::Frame::none().fill(bg).inner_margin(18.0)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.heading(egui::RichText::new("✦ YouLauncher").size(27.0).color(egui::Color32::from_rgb(202, 160, 255)));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -101,7 +101,7 @@ impl eframe::App for YouLauncherApp {
                 if Self::section_button(ui, "Настройки", self.page == Page::Settings) { self.page = Page::Settings; }
             });
             ui.add_space(18.0);
-            egui::Frame::new().fill(egui::Color32::from_rgb(31, 27, 57)).corner_radius(14.0).inner_margin(18.0).show(ui, |ui| {
+            egui::Frame::none().fill(egui::Color32::from_rgb(31, 27, 57)).corner_radius(14.0).inner_margin(18.0).show(ui, |ui| {
                 match self.page {
                     Page::Minecraft => {
                         ui.heading("Версии Minecraft");
