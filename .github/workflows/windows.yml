@@ -1,4 +1,4 @@
-name: Build YouLauncher for Windows
+name: Build YouLauncher Windows Installer
 on:
   push:
     branches: [main]
@@ -13,8 +13,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Build release
         run: cargo build --release
-      - name: Upload executable
+      - name: Prepare installer tools
+        shell: pwsh
+        run: choco install innosetup -y
+      - name: Build YouLauncher-Setup.exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/release/youlauncher.exe dist/YouLauncher.exe
+          & "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" installer/YouLauncher.iss
+          if (!(Test-Path "dist/YouLauncher-Setup.exe")) { throw "Installer output was not created" }
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: YouLauncher-Windows
-          path: target/release/youlauncher.exe
+          name: YouLauncher-Setup
+          path: dist/YouLauncher-Setup.exe
+          if-no-files-found: error
