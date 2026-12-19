@@ -165,14 +165,15 @@ public class YouLauncherApp extends Application {
                 "FerriteCore — экономия оперативной памяти",
                 "ImmediatelyFast — ускорение отрисовки интерфейса",
                 "EntityCulling — пропуск невидимых объектов",
-                "Fabric API — библиотека совместимости"
+                "Fabric API — библиотека совместимости",
+                "SU35CLIENT — официальный клиент SU-35"
         ));
         contents.setPrefHeight(190);
         Label target = new Label("Папка модов: " + modsDir.getText());
         target.setStyle("-fx-text-fill: #bdb8cc;");
         Button install = action("Установить Default", () -> {});
         install.setOnAction(event -> installDefaultPack(install, target));
-        Label firstRelease = new Label("SU35CLIENT не входит в первый выпуск Default. Его добавление запланировано для следующих обновлений сборки.");
+        Label firstRelease = new Label("SU35CLIENT добавляется из официального GitHub-релиза, когда опубликован Fabric-файл SU35CLIENT-1.0.0.jar. Установщик Windows .exe вместо мода не используется.");
         firstRelease.setWrapText(true);
         firstRelease.setStyle("-fx-text-fill: #c6afff;");
         Label fabricNote = new Label("Важно: эта операция устанавливает моды в папку mods. Fabric Loader должен быть установлен отдельно; установка и запуск самой игры в этой версии лаунчера ещё не подключены.");
@@ -209,7 +210,7 @@ public class YouLauncherApp extends Application {
                     modsDir.setText(destination.toString());
                     prefs.put("modsDir", destination.toString());
                     targetLabel.setText("Папка модов: " + destination);
-                    status.setText("Default готова: установлено/обновлено модов — " + installed + ". Fabric Loader требуется отдельно.");
+                    status.setText("Default готова: установлено/обновлено модов — " + installed + ". SU35CLIENT будет включён после публикации JAR. Fabric Loader требуется отдельно.");
                     installButton.setDisable(false);
                 });
             } catch (Exception ex) {
