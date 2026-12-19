@@ -22,6 +22,7 @@ public class YouLauncherApp extends Application {
     private final Preferences prefs = Preferences.userRoot().node("YouLauncher");
     private final ComboBox<String> version = new ComboBox<>();
     private final ComboBox<String> account = new ComboBox<>();
+    private final ComboBox<String> topProfile = new ComboBox<>();
     private final Label status = new Label("Готов к работе");
     private final TextField gameDir = new TextField();
     private final TextField modsDir = new TextField();
@@ -43,6 +44,12 @@ public class YouLauncherApp extends Application {
         account.setItems(FXCollections.observableArrayList(prefs.get("accounts", "").isBlank()
                 ? new String[0] : prefs.get("accounts", "").split("\\n")));
         account.setValue(prefs.get("selectedAccount", ""));
+        topProfile.setItems(FXCollections.observableArrayList(account.getItems()));
+        topProfile.setValue(account.getValue());
+        topProfile.setPromptText("Профиль");
+        topProfile.setPrefWidth(145);
+        topProfile.setOnAction(e -> account.setValue(topProfile.getValue()));
+        account.valueProperty().addListener((obs, oldValue, newValue) -> topProfile.setValue(newValue));
         gameDir.setText(prefs.get("gameDir", Path.of(System.getProperty("user.home"), "AppData", "Roaming", ".youlauncher").toString()));
         modsDir.setText(prefs.get("modsDir", Path.of(gameDir.getText(), "mods").toString()));
         shadersDir.setText(prefs.get("shadersDir", Path.of(gameDir.getText(), "shaderpacks").toString()));
@@ -68,7 +75,7 @@ public class YouLauncherApp extends Application {
         maximize.setOnAction(e -> stage.setMaximized(!stage.isMaximized()));
         close.setOnAction(e -> stage.close());
         HBox windowControls = new HBox(6, minimize, maximize, close);
-        HBox profile = new HBox(8, profileLabel, account);
+        HBox profile = new HBox(8, profileLabel, topProfile);
         profile.setAlignment(javafx.geometry.Pos.CENTER);
         HBox header = new HBox(18, brand, tagline, headerSpacer, profile, windowControls);
         header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
@@ -109,6 +116,7 @@ public class YouLauncherApp extends Application {
     }
 
     private void beginWindowDrag(MouseEvent event) {
+        if (event.getTarget() instanceof Button || event.getTarget() instanceof ComboBox<?>) return;
         if (event.getClickCount() == 2) {
             primaryStage.setMaximized(!primaryStage.isMaximized());
             return;
@@ -230,7 +238,7 @@ public class YouLauncherApp extends Application {
         Button add = action("Добавить профиль", () -> {
             String name = nickname.getText().trim();
             if (name.isEmpty()) { status.setText("Введите имя профиля."); return; }
-            if (!account.getItems().contains(name)) account.getItems().add(name);
+            if (!account.getItems().contains(name)) { account.getItems().add(name); topProfile.getItems().add(name); }
             account.setValue(name); nickname.clear(); save();
             status.setText("Профиль добавлен.");
         });
