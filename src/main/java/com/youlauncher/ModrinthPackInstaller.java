@@ -72,14 +72,18 @@ public final class ModrinthPackInstaller {
                 installedNames.add(file.fileName());
             }
 
-            progress.accept("Проверка официального SU35CLIENT.jar…");
-            ModFile su35 = resolveSu35Client();
-            if (su35 != null) {
-                progress.accept("Загрузка SU35CLIENT…");
-                Files.write(staging.resolve(su35.fileName()), download(su35.url()));
-                installedNames.add(su35.fileName());
+            if ("1.21.11".equals(minecraftVersion)) {
+                progress.accept("Проверка официального SU35CLIENT.jar…");
+                ModFile su35 = resolveSu35Client();
+                if (su35 != null) {
+                    progress.accept("Загрузка SU35CLIENT…");
+                    Files.write(staging.resolve(su35.fileName()), download(su35.url()));
+                    installedNames.add(su35.fileName());
+                } else {
+                    progress.accept("Официальный SU35CLIENT.jar ещё не опубликован; остальные моды будут установлены.");
+                }
             } else {
-                progress.accept("Официальный SU35CLIENT.jar ещё не опубликован; остальные моды будут установлены.");
+                progress.accept("SU35CLIENT пока выпускается только для Minecraft 1.21.11; установлены совместимые оптимизационные моды.");
             }
 
             for (String oldName : previouslyManaged) {
