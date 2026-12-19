@@ -72,6 +72,16 @@ public final class ModrinthPackInstaller {
                 installedNames.add(file.fileName());
             }
 
+            progress.accept("Проверка официального SU35CLIENT.jar…");
+            ModFile su35 = resolveSu35Client();
+            if (su35 != null) {
+                progress.accept("Загрузка SU35CLIENT…");
+                Files.write(staging.resolve(su35.fileName()), download(su35.url()));
+                installedNames.add(su35.fileName());
+            } else {
+                progress.accept("Официальный SU35CLIENT.jar ещё не опубликован; остальные моды будут установлены.");
+            }
+
             for (String oldName : previouslyManaged) {
                 if (!installedNames.contains(oldName)) {
                     Path oldFile = safeChild(modsDirectory, oldName);
@@ -97,6 +107,34 @@ public final class ModrinthPackInstaller {
         } finally {
             deleteTree(staging);
         }
+    }
+
+    private ModFile resolveSu35Client() throws Exception {
+        URI uri = URI.create("https://api.github.com/repos/smerk3r/su-35/releases/latest");
+        HttpRequest request = HttpRequest.newBuilder(uri)
+                .timeout(Duration.ofSeconds(25))
+                .header("Accept", "application/vnd.github+json")
+                .header("User-Agent", USER_AGENT)
+                .GET().build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 404) return null;
+        if (response.statusCode() != 200) {
+            throw new IOException("Не удалось проверить релиз SU35CLIENT (HTTP " + response.statusCode() + ").");
+        }
+        JsonObject release = JsonParser.parseString(response.body()).getAsJsonObject();
+        JsonArray assets = release.getAsJsonArray("assets");
+        for (JsonElement element : assets) {
+            JsonObject asset = element.getAsJsonObject();
+            if (!"SU35CLIENT-1.0.0.jar".equals(asset.get("name").getAsString())) continue;
+            String url = asset.get("browser_download_url").getAsString();
+            URI fileUri = URI.create(url);
+            if (!"https".equalsIgnoreCase(fileUri.getScheme())
+                    || !"github.com".equalsIgnoreCase(fileUri.getHost())) {
+                throw new IOException("Небезопасный адрес SU35CLIENT.");
+            }
+            return new ModFile("SU35CLIENT-1.0.0.jar", url);
+        }
+        return null;
     }
 
     private ModFile resolve(Mod mod, String gameVersion) throws Exception {
