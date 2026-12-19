@@ -9,6 +9,8 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javafx.scene.input.MouseEvent;
 
 import java.awt.Desktop;
 import java.io.IOException;
@@ -26,9 +28,16 @@ public class YouLauncherApp extends Application {
     private final TextField shadersDir = new TextField();
     private final Spinner<Integer> ram = new Spinner<>(2, 16, 4);
     private BorderPane root;
+    private Stage primaryStage;
+    private double dragOffsetX;
+    private double dragOffsetY;
+    private Process minecraftProcess;
 
     @Override public void start(Stage stage) {
         stage.setTitle("YouLauncher");
+        primaryStage = stage;
+        stage.initStyle(StageStyle.UNDECORATED);
+        stage.setOnCloseRequest(event -> { closeMinecraftIfOwned(); save(); });
         version.setItems(FXCollections.observableArrayList("1.21.11", "1.21.10", "1.21.9", "1.21.8", "1.21.7"));
         version.setValue(prefs.get("version", "1.21.11"));
         account.setItems(FXCollections.observableArrayList(prefs.get("accounts", "").isBlank()
@@ -46,8 +55,26 @@ public class YouLauncherApp extends Application {
         brand.setStyle("-fx-text-fill: #caa0ff; -fx-font-size: 28px; -fx-font-weight: bold;");
         Label tagline = new Label("YOUR GAME. YOUR WORLD.");
         tagline.setStyle("-fx-text-fill: #bdb8cc;");
-        HBox header = new HBox(18, brand, tagline);
+        Region headerSpacer = new Region();
+        HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+        Label profileLabel = new Label("ПРОФИЛЬ");
+        profileLabel.setStyle("-fx-text-fill: #a9a2c2; -fx-font-size: 10px; -fx-font-weight: bold;");
+        account.setPromptText("Выбрать профиль");
+        account.setPrefWidth(155);
+        Button minimize = windowButton("—", "Свернуть", "#292541");
+        Button maximize = windowButton("□", "Развернуть", "#292541");
+        Button close = windowButton("×", "Закрыть YouLauncher", "#7d3155");
+        minimize.setOnAction(e -> stage.setIconified(true));
+        maximize.setOnAction(e -> stage.setMaximized(!stage.isMaximized()));
+        close.setOnAction(e -> stage.close());
+        HBox windowControls = new HBox(6, minimize, maximize, close);
+        HBox profile = new HBox(8, profileLabel, account);
+        profile.setAlignment(javafx.geometry.Pos.CENTER);
+        HBox header = new HBox(18, brand, tagline, headerSpacer, profile, windowControls);
+        header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         header.setPadding(new Insets(0, 0, 18, 0));
+        header.setOnMousePressed(this::beginWindowDrag);
+        header.setOnMouseDragged(this::dragWindow);
         root.setTop(header);
 
         VBox navigation = new VBox(10);
@@ -67,6 +94,37 @@ public class YouLauncherApp extends Application {
         stage.setMinWidth(800); stage.setMinHeight(560);
         stage.setScene(scene); stage.show();
         showMinecraft();
+    }
+
+    private Button windowButton(String glyph, String tooltip, String color) {
+        Button button = new Button(glyph);
+        button.setTooltip(new Tooltip(tooltip));
+        button.setPrefSize(36, 32);
+        button.setMinSize(36, 32);
+        button.setStyle("-fx-background-color: " + color + "; -fx-text-fill: #f4efff; "
+                + "-fx-font-size: 17px; -fx-font-weight: bold; -fx-background-radius: 9;");
+        button.setOnMouseEntered(e -> button.setOpacity(0.78));
+        button.setOnMouseExited(e -> button.setOpacity(1));
+        return button;
+    }
+
+    private void beginWindowDrag(MouseEvent event) {
+        if (event.getClickCount() == 2) {
+            primaryStage.setMaximized(!primaryStage.isMaximized());
+            return;
+        }
+        dragOffsetX = event.getScreenX() - primaryStage.getX();
+        dragOffsetY = event.getScreenY() - primaryStage.getY();
+    }
+
+    private void dragWindow(MouseEvent event) {
+        if (primaryStage.isMaximized() || !event.isPrimaryButtonDown()) return;
+        primaryStage.setX(event.getScreenX() - dragOffsetX);
+        primaryStage.setY(event.getScreenY() - dragOffsetY);
+    }
+
+    private void closeMinecraftIfOwned() {
+        if (minecraftProcess != null && minecraftProcess.isAlive()) minecraftProcess.destroy();
     }
 
     private VBox panel() {
@@ -228,6 +286,6 @@ public class YouLauncherApp extends Application {
         try { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI.create(url)); }
         catch (IOException ex) { status.setText("Не удалось открыть браузер: " + ex.getMessage()); }
     }
-    @Override public void stop() { save(); }
+    @Override public void stop() { closeMinecraftIfOwned(); save(); }
     public static void main(String[] args) { launch(args); }
 }
