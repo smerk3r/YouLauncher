@@ -112,7 +112,8 @@ public class YouLauncherApp extends Application {
         contents.setPrefHeight(190);
         Label target = new Label("Папка модов: " + modsDir.getText());
         target.setStyle("-fx-text-fill: #bdb8cc;");
-        Button install = action("Установить Default", () -> installDefaultPack(install, target));
+        Button install = action("Установить Default", () -> {});
+        install.setOnAction(event -> installDefaultPack(install, target));
         Label firstRelease = new Label("SU35CLIENT не входит в первый выпуск Default. Его добавление запланировано для следующих обновлений сборки.");
         firstRelease.setWrapText(true);
         firstRelease.setStyle("-fx-text-fill: #c6afff;");
