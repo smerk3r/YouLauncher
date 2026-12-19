@@ -1,23 +1,26 @@
 # YouLauncher
 
-Windows Minecraft launcher application written in **Java 21 + JavaFX**. Minecraft itself is not rewritten or bundled: the launcher is a separate application.
+Windows Minecraft launcher application written in **Java 21 + JavaFX**. Minecraft itself is not bundled or rewritten: the launcher is a separate application.
 
-## Current UI foundation
-- JavaFX desktop interface with Minecraft, Mods, Shaders, Accounts and Settings sections
-- Version and local profile selectors
-- Persistent settings and selected account
-- Folder selection for game, mods and shader packs
-- Ely.by button opens the official site; OAuth is not yet implemented
+## Features
+- JavaFX desktop interface with Minecraft, Packs, Mods, Shaders, Accounts and Settings sections
+- Saved game version, local profile and folder settings
+- **Default** Fabric optimization pack installer powered by the Modrinth API
+- Default pack installs compatible releases of Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling and Fabric API for the selected Minecraft version
+- Pack downloads are staged before being copied into the mods folder; files not managed by YouLauncher are not overwritten
 - Windows installer workflow creates `YouLauncher-Setup.exe`
+
+## Current limitations
+- The Default pack installs JAR files into the selected `mods` folder. Fabric Loader must already be installed separately.
+- Minecraft download/launch, Fabric Loader installation and Ely.by OAuth are not connected yet.
+- **SU35CLIENT is intentionally omitted from the first Default pack release**, as requested. It is planned for later pack updates once its official downloadable JAR is published and its supported Minecraft versions are confirmed.
+- The current launcher version does not claim a guaranteed FPS increase; results depend on the PC, game settings and world.
 
 ## Build
 Install JDK 21 and Maven, then run:
 
 ```powershell
-mvn clean javafx:jlink
+mvn -B clean javafx:jlink
 ```
 
 The self-contained Java runtime image is generated under `target/YouLauncher`.
-
-## Important
-The current version is the launcher UI foundation. Minecraft downloading/launching, Fabric/Forge installation, Modrinth integration and Ely.by OAuth still need implementation. The app does not contain Minecraft game files or replace its engine.
