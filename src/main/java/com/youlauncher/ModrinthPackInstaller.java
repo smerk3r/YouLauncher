@@ -80,17 +80,19 @@ public final class ModrinthPackInstaller {
             }
 
             int count = 0;
+            Set<String> managedNow = new HashSet<>();
             for (String name : installedNames) {
                 Path destination = safeChild(modsDirectory, name);
                 if (Files.exists(destination) && !previouslyManaged.contains(name)) {
-                    // Never overwrite a file the user placed in the mods folder.
+                    // Never overwrite or claim a file the user placed in the mods folder.
                     continue;
                 }
                 move(staging.resolve(name), destination);
+                managedNow.add(name);
                 count++;
             }
 
-            Files.write(manifest, installedNames, StandardCharsets.UTF_8);
+            Files.write(manifest, managedNow, StandardCharsets.UTF_8);
             return count;
         } finally {
             deleteTree(staging);
@@ -146,7 +148,7 @@ public final class ModrinthPackInstaller {
         URI fileUri = URI.create(url);
         if (!"https".equalsIgnoreCase(fileUri.getScheme())
                 || fileUri.getHost() == null
-                || !fileUri.getHost().endsWith("modrinth.com")) {
+                || !(fileUri.getHost().equals("modrinth.com") || fileUri.getHost().endsWith(".modrinth.com"))) {
             throw new IOException("Небезопасный адрес загрузки для " + mod.name() + ".");
         }
         return new ModFile(name, url);
