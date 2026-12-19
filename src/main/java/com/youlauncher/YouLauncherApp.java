@@ -1,12 +1,12 @@
 package com.youlauncher;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
 
@@ -52,12 +52,13 @@ public class YouLauncherApp extends Application {
 
         VBox navigation = new VBox(10);
         navigation.setPrefWidth(145);
-        Button minecraft = nav("Minecraft", () -> showMinecraft());
+        Button minecraft = nav("Minecraft", this::showMinecraft);
+        Button packs = nav("Сборки", this::showPacks);
         Button mods = nav("Моды", () -> showFolders("Моды", modsDir, "modsDir"));
         Button shaders = nav("Шейдеры", () -> showFolders("Шейдеры", shadersDir, "shadersDir"));
-        Button accounts = nav("Аккаунты", () -> showAccounts());
-        Button settings = nav("Настройки", () -> showSettings());
-        navigation.getChildren().addAll(minecraft, mods, shaders, accounts, settings);
+        Button accounts = nav("Аккаунты", this::showAccounts);
+        Button settings = nav("Настройки", this::showSettings);
+        navigation.getChildren().addAll(minecraft, packs, mods, shaders, accounts, settings);
         root.setLeft(navigation);
         root.setCenter(panel());
         status.setStyle("-fx-text-fill: #c6afff;");
@@ -83,6 +84,7 @@ public class YouLauncherApp extends Application {
         return b;
     }
     private void setPanel(VBox box) { root.setCenter(box); }
+
     private void showMinecraft() {
         VBox box = panel();
         Label title = heading("Версии Minecraft");
@@ -92,6 +94,76 @@ public class YouLauncherApp extends Application {
                 new Label("Аккаунт"), account, new HBox(12, install, play));
         setPanel(box);
     }
+
+    private void showPacks() {
+        VBox box = panel();
+        box.getChildren().add(heading("Сборки"));
+        box.getChildren().add(new Label("Готовая клиентская сборка для Fabric. Выбери версию Minecraft на вкладке Minecraft."));
+        Label defaultTitle = heading("Default");
+        Label description = new Label("Лёгкая сборка с оптимизацией графики, памяти и отрисовки.");
+        ListView<String> contents = new ListView<>(FXCollections.observableArrayList(
+                "Sodium — оптимизация рендеринга",
+                "Lithium — оптимизация игровой логики",
+                "FerriteCore — экономия оперативной памяти",
+                "ImmediatelyFast — ускорение отрисовки интерфейса",
+                "EntityCulling — пропуск невидимых объектов",
+                "Fabric API — библиотека совместимости"
+        ));
+        contents.setPrefHeight(190);
+        Label target = new Label("Папка модов: " + modsDir.getText());
+        target.setStyle("-fx-text-fill: #bdb8cc;");
+        Button install = action("Установить Default", () -> installDefaultPack(install, target));
+        Label firstRelease = new Label("SU35CLIENT не входит в первый выпуск Default. Его добавление запланировано для следующих обновлений сборки.");
+        firstRelease.setWrapText(true);
+        firstRelease.setStyle("-fx-text-fill: #c6afff;");
+        Label fabricNote = new Label("Важно: эта операция устанавливает моды в папку mods. Fabric Loader должен быть установлен отдельно; установка и запуск самой игры в этой версии лаунчера ещё не подключены.");
+        fabricNote.setWrapText(true);
+        fabricNote.setStyle("-fx-text-fill: #bdb8cc;");
+        box.getChildren().addAll(defaultTitle, description, contents, target, install, firstRelease, fabricNote);
+        setPanel(box);
+    }
+
+    private void installDefaultPack(Button installButton, Label targetLabel) {
+        String selectedVersion = version.getValue();
+        if (selectedVersion == null || selectedVersion.isBlank()) selectedVersion = "1.21.11";
+        final String gameVersion = selectedVersion;
+        final Path destination;
+        try {
+            String configured = modsDir.getText().isBlank()
+                    ? Path.of(gameDir.getText(), "mods").toString()
+                    : modsDir.getText();
+            destination = Path.of(configured);
+        } catch (InvalidPathException ex) {
+            status.setText("Путь к папке модов указан неверно.");
+            return;
+        }
+
+        installButton.setDisable(true);
+        status.setText("Подготовка сборки Default для Minecraft " + gameVersion + "…");
+        Thread worker = new Thread(() -> {
+            try {
+                int installed = ModrinthPackInstaller.create().installDefault(
+                        gameVersion, destination,
+                        message -> Platform.runLater(() -> status.setText(message))
+                );
+                Platform.runLater(() -> {
+                    modsDir.setText(destination.toString());
+                    prefs.put("modsDir", destination.toString());
+                    targetLabel.setText("Папка модов: " + destination);
+                    status.setText("Default готова: установлено/обновлено модов — " + installed + ". Fabric Loader требуется отдельно.");
+                    installButton.setDisable(false);
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> {
+                    status.setText("Не удалось установить Default: " + ex.getMessage());
+                    installButton.setDisable(false);
+                });
+            }
+        }, "youlauncher-default-installer");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
     private void showAccounts() {
         VBox box = panel();
         TextField nickname = new TextField(); nickname.setPromptText("Имя локального профиля");
@@ -109,6 +181,7 @@ public class YouLauncherApp extends Application {
                 new Label("Важно: Ely.by OAuth ещё не подключён. Не вводи пароль в YouLauncher."));
         setPanel(box);
     }
+
     private void showFolders(String title, TextField field, String key) {
         VBox box = panel();
         Button browse = action("Выбрать папку…", () -> {
@@ -119,9 +192,10 @@ public class YouLauncherApp extends Application {
             if (selected != null) { field.setText(selected.getAbsolutePath()); prefs.put(key, field.getText()); }
         });
         box.getChildren().addAll(heading(title), new Label("Папка:"), field, browse,
-                new Label("Каталог модов/шейдеров и установка пакетов будут подключены следующим этапом."));
+                new Label("Здесь находится выбранная папка для модов или шейдеров."));
         setPanel(box);
     }
+
     private void showSettings() {
         VBox box = panel();
         Button browse = action("Обзор…", () -> {
@@ -134,6 +208,7 @@ public class YouLauncherApp extends Application {
                 new Label("Оперативная память (ГБ)"), ram, save);
         setPanel(box);
     }
+
     private Label heading(String text) {
         Label l = new Label(text); l.setStyle("-fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bold;"); return l;
     }
